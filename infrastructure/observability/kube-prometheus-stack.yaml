@@ -11,7 +11,7 @@ spec:
     operation: copy
   ref:
     # Exact tag, bumped by Renovate PRs (renovate.json). It reads `tag`, not `semver`.
-    tag: "92.13.1"
+    tag: "94.5.0"
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
