@@ -35,11 +35,16 @@ spec:
     remediation:
       retries: 3
   values:
-    # REPLACE before pushing. Use a PRIVATE repo (https://github.com/OWNER/REPO) or an
-    # organization (https://github.com/OWNER) with a restricted runner group.
-    # Never a public repo: any fork PR could run code on this machine.
-    githubConfigUrl: "https://github.com/lictl/3tock-quote"
+    # Organization-level runners. divehub has public repos, so its runner group must
+    # keep "Allow public repositories" off (any fork PR could run code on this
+    # machine), and fork PR workflows for private repos must stay off. The org is on
+    # GitHub Free, where only the Default group exists: every private repo can use it.
+    # ARC ignores a change here on a live AutoscalingRunnerSet: it keeps the scale-set
+    # ID it registered under the old URL. To move it, delete the AutoscalingRunnerSet
+    # while the token can still reach the old owner, then let Flux recreate it.
+    githubConfigUrl: "https://github.com/divehub"
     # Name of the Secret (key: github_token) in this namespace, from github-token.sops.yaml.
+    # A classic PAT of an org admin, with the admin:org scope.
     githubConfigSecret: github-arc-token
     # This is the label workflows use: `runs-on: mega`
     runnerScaleSetName: "mega"
