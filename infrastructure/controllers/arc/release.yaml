@@ -28,9 +28,15 @@ spec:
   chartRef:
     kind: OCIRepository
     name: arc
+  # The ARC CRDs ship in this chart, and Flux skips CRD upgrades by default. Stale
+  # CRDs wedge the scale set on every ARC bump: the new scale-set chart sets fields
+  # the old schema rejects, and the rollback's older AutoscalingRunnerSet is deleted
+  # by the newer controller on sight. CreateReplace updates CRDs, never deletes them.
   install:
+    crds: CreateReplace
     remediation:
       retries: 3
   upgrade:
+    crds: CreateReplace
     remediation:
       retries: 3
