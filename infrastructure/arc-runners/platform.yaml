@@ -1,0 +1,59 @@
+# Second scale set for the divehub/platform Linux jobs. It shares the chart
+# (OCIRepository arc-runner-set in release.yaml), the namespace and the token
+# with `mega`, and differs in two ways: the arc-runner-platform image, and a
+# Docker daemon, which the platform jobs need for `services:` containers and
+# `docker run`. The same rules on public repositories apply as for `mega`
+# (see release.yaml).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mega-platform
+  namespace: arc-runners
+spec:
+  interval: 1h
+  releaseName: mega-platform
+  dependsOn:
+    - name: arc
+      namespace: arc-systems
+  chartRef:
+    kind: OCIRepository
+    name: arc-runner-set
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    githubConfigUrl: "https://github.com/divehub"
+    githubConfigSecret: github-arc-token
+    # This is the label workflows use: `runs-on: mega-platform`
+    runnerScaleSetName: "mega-platform"
+    minRunners: 0
+    # Shares the node with `mega` (up to 6); each pod here also runs dockerd.
+    maxRunners: 4
+    controllerServiceAccount:
+      namespace: arc-systems
+      name: arc-gha-rs-controller
+    # dind: the chart adds a privileged docker:dind sidecar, shares the work
+    # volume with it (so `docker run -v $GITHUB_WORKSPACE:...` sees the checkout)
+    # and sets DOCKER_HOST on the `runner` container below. Its image store is
+    # an emptyDir, so every job pulls its images again.
+    containerMode:
+      type: dind
+    template:
+      spec:
+        containers:
+          - name: runner
+            # Built by .github/workflows/arc-runner-image.yml from
+            # images/arc-runner-platform; floating tag, rebuilt weekly. Public
+            # package, so no pull secret.
+            image: ghcr.io/lixin9311/arc-runner-platform:latest
+            command: ["/home/runner/run.sh"]
+            resources:
+              requests:
+                cpu: "2"
+                memory: 4Gi
+              limits:
+                cpu: "8"
+                memory: 16Gi

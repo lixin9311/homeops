@@ -1,14 +1,16 @@
-name: ARC runner image
+name: ARC runner images
 
-# Builds ghcr.io/<owner>/arc-runner-solana, the pod image for the `mega` runner
-# scale set (infrastructure/arc-runners/release.yaml). This repository is public,
+# Builds the pod images for the runner scale sets in infrastructure/arc-runners:
+# ghcr.io/<owner>/arc-runner-solana for `mega` (release.yaml) and
+# ghcr.io/<owner>/arc-runner-platform for `mega-platform` (platform.yaml), each
+# from images/<name>. This repository is public,
 # so the job runs on a GitHub-hosted runner and never on the self-hosted ones,
 # and there is no pull_request trigger.
 on:
   push:
     branches: [main]
     paths:
-      - images/arc-runner-solana/**
+      - images/**
       - .github/workflows/arc-runner-image.yml
   schedule:
     # Weekly, Sunday 03:00 JST: picks up updates to the floating base image.
@@ -23,14 +25,17 @@ permissions:
   contents: read
   packages: write
 
-env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/arc-runner-solana
-
 jobs:
   build:
-    name: Build, smoke test, push
+    name: Build, smoke test, push ${{ matrix.image }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [arc-runner-solana, arc-runner-platform]
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,18 +47,20 @@ jobs:
       - name: Build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: images/arc-runner-solana
+          context: images/${{ matrix.image }}
           platforms: linux/amd64
           load: true
-          tags: arc-runner-solana:smoke
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: ${{ matrix.image }}:smoke
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
       - name: Smoke test
+        env:
+          IMAGE_NAME: ${{ matrix.image }}
         run: |
           docker run --rm \
-            -v "$PWD/images/arc-runner-solana/smoke-test.sh:/smoke-test.sh:ro" \
-            arc-runner-solana:smoke bash /smoke-test.sh
+            -v "$PWD/images/$IMAGE_NAME/smoke-test.sh:/smoke-test.sh:ro" \
+            "$IMAGE_NAME:smoke" bash /smoke-test.sh
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -75,9 +82,9 @@ jobs:
       - name: Push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: images/arc-runner-solana
+          context: images/${{ matrix.image }}
           platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
+          cache-from: type=gha,scope=${{ matrix.image }}

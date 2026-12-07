@@ -5,3 +5,4 @@ resources:
   # Created with sops (see walkthrough); the build fails until this file exists.
   - github-token.sops.yaml
   - release.yaml
+  - platform.yaml
