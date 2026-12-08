@@ -1,4 +1,4 @@
-# Redirects every plain-HTTP request on the Gateway to the same URL over HTTPS.
+# Redirects every plain-HTTP request on both Gateways to the same URL over HTTPS.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -7,6 +7,8 @@ metadata:
 spec:
   parentRefs:
     - name: main
+      sectionName: http
+    - name: divehub
       sectionName: http
   rules:
     - filters:

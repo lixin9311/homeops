@@ -9,3 +9,4 @@ resources:
   - client-traffic-policy.yaml
   - https-redirect.yaml
   - deluge.yaml
+  - divehub.yaml

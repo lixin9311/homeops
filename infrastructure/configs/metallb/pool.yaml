@@ -7,9 +7,11 @@ metadata:
   namespace: metallb-system
 spec:
   addresses:
+    - 10.10.1.97/32
     - 10.10.1.98/32
-  # Only Services that ask for one of these addresses get it (the Gateway pins
-  # 10.10.1.98 in infrastructure/configs/gateway/envoyproxy.yaml).
+  # Only Services that ask for one of these addresses get it. The Gateways pin theirs:
+  # main 10.10.1.98 in infrastructure/configs/gateway/envoyproxy.yaml, divehub
+  # 10.10.1.97 in infrastructure/configs/gateway/divehub.yaml.
   autoAssign: false
 ---
 # Announces the pool with ARP. Only on the 10.10.1.0/24 NIC, not eno1 (10.10.0.0/24).

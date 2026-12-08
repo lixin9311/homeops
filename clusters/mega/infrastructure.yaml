@@ -64,7 +64,8 @@ spec:
       name: sops-age
 ---
 # Resources built on the controllers' CRDs: the cert-manager ClusterIssuer (with its
-# SOPS-encrypted Cloudflare token), and the shared Gateway with its wildcard Certificate.
+# SOPS-encrypted Cloudflare token), and the Gateways (lucas.icu, divehub.ai) with their
+# wildcard Certificates.
 # Nothing depends on it, so a slow or failing issuance can't block other Kustomizations;
 # app HTTPRoutes only need the Gateway API CRDs from infra-controllers.
 apiVersion: kustomize.toolkit.fluxcd.io/v1

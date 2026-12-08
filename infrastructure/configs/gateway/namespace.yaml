@@ -1,4 +1,4 @@
-# Home of the Gateway and its TLS certificate (the listener reads the Secret from here).
+# Home of the Gateways and their TLS certificates (the listeners read the Secrets from here).
 apiVersion: v1
 kind: Namespace
 metadata:

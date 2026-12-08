@@ -1,0 +1,68 @@
+# A second Gateway for divehub.ai, with its own Envoy deployment and LAN address,
+# 10.10.1.97 (MetalLB pool in infrastructure/configs/metallb/pool.yaml). It mirrors
+# `main` (gateway.yaml) without the git-ssh listener.
+
+# Wildcard certificate for the divehub Gateway's HTTPS listener, from the same
+# Cloudflare DNS-01 ClusterIssuer as lucas.icu. The issuer's API token must be allowed
+# to edit DNS in the divehub.ai zone. `*.divehub.ai` does not cover the apex
+# `divehub.ai`; add it to dnsNames, and a listener for it, if needed.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: divehub-ai
+  namespace: gateway
+spec:
+  secretName: divehub-ai-tls
+  dnsNames:
+    - "*.divehub.ai"
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+---
+# Settings for the divehub Gateway's Envoy deployment.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: divehub
+  namespace: gateway
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        annotations:
+          metallb.io/loadBalancerIPs: 10.10.1.97
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: divehub
+  namespace: gateway
+spec:
+  gatewayClassName: envoy
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: divehub
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.divehub.ai"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: divehub-ai-tls
+      allowedRoutes:
+        namespaces:
+          # Apps attach their HTTPRoutes from their own namespaces.
+          from: All
+    # Plain HTTP only redirects to HTTPS (https-redirect.yaml), so no app routes attach here.
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: "*.divehub.ai"
+      allowedRoutes:
+        namespaces:
+          from: Same

@@ -1,4 +1,5 @@
-# How the main Gateway's Envoy treats requests from clients, for every route on it.
+# How the Gateways' Envoys (main and divehub) treat requests from clients, for every
+# route on them.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
@@ -9,6 +10,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: main
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: divehub
   path:
     # Envoy's default (UnescapeAndRedirect) decodes %2F in paths, which breaks URLs that carry
     # a slash inside one path segment (Forgejo branch and package names, for example).
